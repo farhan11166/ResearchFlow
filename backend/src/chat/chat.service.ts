@@ -27,11 +27,14 @@ export class ChatService {
   }
 
   async getHist(chatId: string) {
-    return this.prisma.message.findMany({
+    // Fetch the 10 most recent messages (newest first), then restore
+    // chronological order so the prompt reads oldest -> newest.
+    const recent = await this.prisma.message.findMany({
       where: { chatId: chatId },
-      orderBy: { createdAt: 'asc' }, // Oldest first
-      take: 10, // Only grab the last 10 messages so we don't blow up token limits
+      orderBy: { createdAt: 'desc' },
+      take: 10, // cap history so we don't blow up token limits
     });
+    return recent.reverse();
   }
 
   async savemsg(chatId: string, role: 'USER' | 'AI', content: string) {
